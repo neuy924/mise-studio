@@ -1,4 +1,4 @@
-# Mise V1.0 — validation report
+# Mise V1.0.1 — validation report
 
 Date: 19 December 2026
 
@@ -23,9 +23,18 @@ Environment: Chromium 138 headless, Playwright mobile emulation (393 × 852 CSS 
 
 Physical iPhone/Safari Home Screen installation, real multitouch and Apple Web Share / Photos saving were not available. Download was verified in Chromium. iOS storage eviction, maximum 4096 px exports and long/heavy scenes were not stress tested. No claim of physical device validation is made.
 
-## Reproduce
 
-Run `python3 -m http.server 8765` from the deployment directory.
-In another terminal with Python Playwright, Pillow and a compatible Chromium executable installed:
-`CHROMIUM_PATH=/path/to/chromium python tests/smoke_test.py`
-The test writes local screenshots for inspection. It does not modify the source.
+## V1.0.1 regression and update checks
+
+- Original functional regression suite passed using the flattened file structure.
+- Simulated GitHub Pages project subdirectory /mise-studio/ passed.
+- Manual update check correctly reported no newer version.
+- Simulated a future V1.0.2 deployment; detected and staged the update without activating it prematurely.
+- Update & relaunch activated the complete new cache and loaded the updated interface.
+- Current sketch and 3D object data remained identical across the update.
+- Reloaded the new version offline; offline update check produced explicit connectivity feedback.
+- Migrated a V1.0.0 install to V1.0.1 after the old page was closed and reopened; saved sketch and offline launch verified.
+- No uncaught JavaScript errors in the main regression or staged-update test.
+- Source paths and ZIP verified: all files in root, no subdirectories.
+
+The migration test required a short pause after closure before reopening; on a physical iPhone the one-time migration may require reopening again. Physical iOS/Safari verification remains outstanding.

@@ -1,4 +1,4 @@
-import * as T from './vendor/three.module.min.js';
+import * as T from './three.module.min.js';
 const $=id=>document.getElementById(id), clone=o=>JSON.parse(JSON.stringify(o)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v)), rad=v=>v*Math.PI/180;
 const KEY='mise.studio.v1';
 const cameraDefault={az:35,el:17,dist:6,roll:0,fov:50,tx:0,ty:0.9,tz:0};
@@ -137,4 +137,86 @@ $('share').onclick=async()=>{if(!exportFile)return;try{await navigator.share({fi
 $('download').onclick=()=>{if(!exportFile)return;const a=document.createElement('a');a.href=exportURL;a.download=exportFile.name;document.body.appendChild(a);a.click();a.remove()};
 window.addEventListener('pagehide',()=>{if(sliderBefore){record(sliderBefore);sliderBefore=null}persist()});
 sync();persist();
-if('serviceWorker'in navigator&&location.protocol!=='file:')navigator.serviceWorker.register('./sw.js').catch(()=>{$('status').textContent='Offline setup unavailable'});
+
+// Service worker updates: install a complete new offline cache before asking
+// the user to activate it. Keep the existing project key and data schema.
+const APP_VERSION='1.0.1';
+$('installedVersion').textContent=APP_VERSION;
+let updateRegistration=null, updateRegistrationPromise=null, applyingUpdate=false, updateChecking=false, externalActivation=false;
+const watchedWorkers=new WeakSet();
+function updateMessage(message){$('updateStatus').textContent=message}
+function setUpdateReady(message='A new version is downloaded and ready. Save and relaunch to install it.'){
+ $('updateMenu').classList.add('update-ready');$('updateMenu').textContent=APP_VERSION+' ↑';
+ $('applyUpdate').hidden=false;updateMessage(message);
+}
+function watchWorker(worker){
+ if(!worker||watchedWorkers.has(worker))return;watchedWorkers.add(worker);
+ const hadController=!!navigator.serviceWorker.controller;
+ const changed=()=>{
+  if(worker.state==='installed'){
+   if(hadController||navigator.serviceWorker.controller)setUpdateReady();
+   else updateMessage('Offline setup complete. The current version is installed.');
+  }else if(worker.state==='redundant'&&!applyingUpdate){
+   updateMessage('The update could not be prepared. Your current version is unchanged. Check again while online.');
+  }
+ };
+ worker.addEventListener('statechange',changed);changed();
+}
+function inspectUpdate(){
+ if(updateRegistration?.waiting&&navigator.serviceWorker.controller){setUpdateReady();return true}
+ if(updateRegistration?.installing){watchWorker(updateRegistration.installing);updateMessage('Downloading app files. Please wait…');return true}
+ if(externalActivation){setUpdateReady('A newer version has been activated in another window. Relaunch to use it.');return true}
+ return false;
+}
+$('closeUpdate').onclick=()=>$('updateDialog').close();
+$('updateMenu').onclick=()=>{
+ $('updateDialog').showModal();
+ if(!inspectUpdate()&&!updateChecking)updateMessage('Check for a newer version while online.');
+};
+$('checkUpdate').onclick=async()=>{
+ if(updateChecking||applyingUpdate)return;
+ if(!('serviceWorker'in navigator)||!updateRegistrationPromise){updateMessage('App updates need a supported browser and HTTPS hosting.');return}
+ if(inspectUpdate())return;
+ if(!navigator.onLine){updateMessage('Could not check for updates while offline. Connect to the internet and try again.');return}
+ updateChecking=true;$('checkUpdate').disabled=true;updateMessage('Checking for updates…');
+ try{
+  const reg=await updateRegistrationPromise;
+  if(!reg)throw Error('Offline setup failed');
+  await reg.update();
+  if(!inspectUpdate())updateMessage('No newer version found. You are using '+APP_VERSION+'.');
+ }catch(e){updateMessage('Could not check for updates. Confirm that you are online and try again.')}
+ finally{updateChecking=false;$('checkUpdate').disabled=false}
+};
+$('applyUpdate').onclick=()=>{
+ if(applyingUpdate)return;
+ persist();
+ if(!saved){updateMessage('Your project could not be saved. Export important work before relaunching.');return}
+ const worker=updateRegistration?.waiting;
+ if(!worker&&externalActivation){location.reload();return}
+ if(!worker){updateMessage('The update is not ready yet. Please check again.');$('applyUpdate').hidden=true;return}
+ applyingUpdate=true;$('applyUpdate').disabled=true;$('checkUpdate').disabled=true;
+ updateMessage('Installing update and relaunching…');
+ worker.postMessage({type:'MISE_SKIP_WAITING'});
+ setTimeout(()=>{if(applyingUpdate){applyingUpdate=false;$('applyUpdate').disabled=false;$('checkUpdate').disabled=false;updateMessage('Relaunch is taking longer than expected. Close and reopen Mise if necessary.')}},15000);
+};
+if('serviceWorker'in navigator&&location.protocol!=='file:'){
+ let previousController=navigator.serviceWorker.controller;
+ navigator.serviceWorker.addEventListener('controllerchange',()=>{
+  const next=navigator.serviceWorker.controller;
+  if(applyingUpdate){persist();location.reload();return}
+  if(previousController&&next!==previousController){externalActivation=true;setUpdateReady('A newer version has been activated. Relaunch to use it.')}
+  previousController=next;
+ });
+ updateRegistrationPromise=navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(reg=>{
+  updateRegistration=reg;
+  reg.addEventListener('updatefound',()=>watchWorker(reg.installing));
+  inspectUpdate();return reg;
+ }).catch(()=>{updateMessage('Offline setup unavailable. Updates require HTTPS hosting and a working service worker.');return null});
+ // A periodic online background check only downloads the new version; it
+ // does not activate or reload the editor while the user is drawing.
+ document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible'&&navigator.onLine&&updateRegistration&&!applyingUpdate&&!updateRegistration.waiting&&!updateRegistration.installing){
+   updateRegistration.update().then(()=>inspectUpdate()).catch(()=>{});
+  }
+ });
+}
