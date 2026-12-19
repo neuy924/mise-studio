@@ -1,40 +1,22 @@
-# Mise V1.0.1 — validation report
+# Mise V1.2.0 — validation report
 
-Date: 19 December 2026
+19 December 2026. Headless Chromium 138, Playwright mobile viewport emulation, WebGL SwiftShader. Physical iPhone/Safari GPU and Photos sharing not tested.
 
-Environment: Chromium 138 headless, Playwright mobile emulation (393 × 852 CSS px, DPR 2, touch enabled), local HTTP origin, SwiftShader WebGL. The desktop Chromium binary supplied in the environment was missing; a packaged Chromium test binary was used instead. No external runtime requests were needed by the app.
+## New tests passed
+- Actual image changes with barrel, pincushion and mustache distortion.
+- Full-frame equidistant fisheye and circular fisheye; black circular border verified; 210° coverage changes output.
+- Focal preset; shift; anamorphic horizontal field; depth-informed blur.
+- Advanced ray orientation aligned with standard camera (off-centre object centroid compared at near-zero lens shift).
+- Camera lens shortcut; output preview vs independent edit view.
+- Camera and lens prompt copied with exact settings.
+- Lens-processed PNG downloaded with expected dimensions and nonwhite pixels; Compose annotation changes final image; grid retained; offline reload preserves state and produces output.
+- No uncaught page JavaScript errors or Three.js/WebGL shader errors in lens test.
 
-## Passed automated checks
+## Regression tests passed
+- Prior original core test: Sketch, shapes/freehand, undo/redo, aspect, JPEG, stage creation and object dragging, independent editing orbit, 3D rendering, camera adjustment, Compose, PNG, offline reload, persisted state, text, arrows, eraser, custom ratio, object transform, duplicate/delete, landscape.
+- Grid test: Stage/Compose export only, actual pixel differences, stale preview invalidation, synchronized grid controls, annotation preservation and offline preference.
+- Spray test: stored spread/density/spacing, held spray, undo/redo, pixel-identical PNG after offline reload, live camera view and Compose spray.
 
-- Blank Sketch frame; vector freehand drawing and undo/redo.
-- Ratio change to 9:16; JPEG export verified by decoding the downloaded image (1152 × 2048 pixels, actual JPEG, non-white content).
-- Add mannequin and cube; actual pointer drag changes object world coordinates.
-- Orbit editing viewpoint without changing stored output camera.
-- Three.js WebGL rendering; camera azimuth adjustment and camera preview.
-- Compose overlay; PNG export decoded (1152 × 2048 pixels, PNG, non-white content).
-- After service worker takes control, disable network and reload; saved 3D objects and annotations restored and rendered.
-- Offline text tool opened via touch tap; annotation persisted; arrows and eraser operations persisted.
-- Custom ratio 1.85:1; object position slider; undo/redo; duplicate and delete.
-- Landscape viewport 852 × 393; canvas remains visible.
-- No uncaught page JavaScript errors.
-- Visual inspection of mobile stage and composed export.
+Limitations: advanced lens output is cubemap sampled, not calibrated glass optics. DOF is approximate depth-informed screen-space blur; anamorphic is a geometric viewing-field multiplier; physical mobile performance not stress-tested. Preview/export cubemap face limits are 512/1024 px; 4096 px image files may have limited optical detail.
 
-## Not verified
-
-Physical iPhone/Safari Home Screen installation, real multitouch and Apple Web Share / Photos saving were not available. Download was verified in Chromium. iOS storage eviction, maximum 4096 px exports and long/heavy scenes were not stress tested. No claim of physical device validation is made.
-
-
-## V1.0.1 regression and update checks
-
-- Original functional regression suite passed using the flattened file structure.
-- Simulated GitHub Pages project subdirectory /mise-studio/ passed.
-- Manual update check correctly reported no newer version.
-- Simulated a future V1.0.2 deployment; detected and staged the update without activating it prematurely.
-- Update & relaunch activated the complete new cache and loaded the updated interface.
-- Current sketch and 3D object data remained identical across the update.
-- Reloaded the new version offline; offline update check produced explicit connectivity feedback.
-- Migrated a V1.0.0 install to V1.0.1 after the old page was closed and reopened; saved sketch and offline launch verified.
-- No uncaught JavaScript errors in the main regression or staged-update test.
-- Source paths and ZIP verified: all files in root, no subdirectories.
-
-The migration test required a short pause after closure before reopening; on a physical iPhone the one-time migration may require reopening again. Physical iOS/Safari verification remains outstanding.
+Upgrade test also passed: deployed a real V1.0.3 to V1.2.0 replacement in a GitHub-style subdirectory, used the existing in-app updater, verified all old project/camera data retained and neutral lens settings added, then reloaded offline.

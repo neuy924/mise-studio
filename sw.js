@@ -1,5 +1,5 @@
 // Increment VERSION for every deployment that changes app files.
-const VERSION='1.0.1';
+const VERSION='1.2.0';
 const PREFIX='mise-studio:'+self.registration.scope+':';
 const CACHE=PREFIX+VERSION;
 const FILES=['./','./index.html','./style.css','./app.js','./manifest.json','./icon-192.png','./icon-512.png','./three.module.min.js','./three.core.min.js','./THREE-LICENSE.txt'];
